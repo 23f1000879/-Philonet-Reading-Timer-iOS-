@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Philonet Reading Timer - iOS Simulator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #007AFF;
+            --success: #34C759;
+            --warning: #FF9500;
+            --danger: #FF3B30;
+            --dark-bg: #1C1C1E;
+            --light-bg: #F2F2F7;
+            --card-dark: #2C2C2E;
+            --text-dark: #FFFFFF;
+            --text-secondary-dark: #AEAEB2;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: #0A0A0C;
+            color: #E5E5EA;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px;
+            overflow-x: hidden;
+        }
+
+        .workspace {
+            display: flex;
+            gap: 60px;
+            max-width: 1200px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        /* Simulator Bezel styling */
+        .phone-container {
+            position: relative;
+            width: 380px;
+            height: 820px;
+            background: #000000;
+            border-radius: 50px;
+            padding: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 
+                        0 0 0 4px #2C2C2E, 
+                        0 0 0 10px #1C1C1E;
+            border: 2px solid #3A3A3C;
+            flex-shrink: 0;
+        }
+
+        .phone-screen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 40px;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        /* Dynamic Island / Notch */
+        .dynamic-island {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110px;
+            height: 30px;
+            background-color: #000000;
+            border-radius: 20px;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #fff;
+        }
+
+        .dynamic-island.expanded {
+            width: 260px;
+            height: 40px;
+            background-color: rgba(0, 0, 0, 0.95);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .dynamic-island-content {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            width: 100%;
+            padding: 0 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dynamic-island.expanded .dynamic-island-content {
+            opacity: 1;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 44px;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 12px;
+            font-weight: 600;
+            color: #ffffff;
+            z-index: 999;
+            background: transparent;
+            padding-bottom: 6px;
+        }
+
+        .status-bar-icons {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* Springboard (Home Screen) */
+        .springboard {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            flex-direction: column;
+            padding: 60px 24px 30px 24px;
+            z-index: 10;
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .app-icon-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .app-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+
+        .app-icon-container:active .app-icon {
+            transform: scale(0.9);
+        }
+
+        .app-icon.safari {
+            background: linear-gradient(135deg, #00C6FF 0%, #0072FF 100%);
+            color: white;
+        }
+
+        .app-icon.timer-app {
+            background: linear-gradient(135deg, #1C1C1E 0%, #3A3A3C 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--primary);
+        }
+
+        .app-label {
+            font-size: 11px;
+            color: white;
+            text-align: center;
+            font-weight: 500;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+
+        /* Main View Shells inside Simulator */
+        .app-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            background-color: var(--dark-bg);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            padding-top: 44px; /* Status Bar Spacer */
+            padding-bottom: 24px; /* Home Indicator Spacer */
+        }
+
+        .app-view.active {
+            transform: translateY(0);
+        }
+
+        /* App Navbar */
+        .navbar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .navbar-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .navbar-btn {
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+        }
+
+        .navbar-btn.destructive {
+            color: var(--danger);
+        }
+
+        .navbar-btn:active {
+            opacity: 0.6;
+        }
+
+        /* Safari Simulator View */
+        .safari-view {
+            background-color: #fff;
+            color: #000;
+        }
+
+        .safari-address-bar {
+            height: 48px;
+            background-color: #F2F2F7;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #E5E5EA;
+        }
+
+        .safari-address-input {
+            flex-grow: 1;
+            height: 32px;
+            background-color: #E5E5EA;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 13px;
+            color: #3A3A3C;
+        }
+
+        .safari-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+        }
+
+        .safari-article-title {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            line-height: 1.2;
+        }
+
+        .safari-article-meta {
+            font-size: 12px;
+            color: #8E8E93;
+            margin-bottom: 20px;
+        }
+
+        .safari-article-body {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1C1C1E;
+        }
+
+        .safari-article-body p {
+            margin-bottom: 14px;
+        }
+
+        .safari-toolbar {
+            height: 49px;
+            border-top: 1px solid #E5E5EA;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: #F9F9F9;
+        }
+
+        .safari-tool-btn {
+            font-size: 20px;
+            color: var(--primary);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* iOS Share Sheet Overlay */
+        .share-sheet-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            z-index: 100;
+            display: none;
+            justify-content: flex-end;
+            flex-direction: column;
+        }
+
+        .share-sheet {
+            background-color: #F9F9F9;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            padding: 16px;
+            padding-bottom: 30px;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            color: #000;
+        }
+
+        .share-sheet-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #E5E5EA;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .share-sheet-article-icon {
+            width: 36px;
+            height: 36px;
+            background-color: #E5E5EA;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .share-sheet-article-info h4 {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .share-sheet-article-info p {
+            font-size: 11px;
+            color: #8E8E93;
+        }
+
+        .share-sheet-apps {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .share-app-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .share-app-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .share-app-icon.philonet {
+            background-color: #1C1C1E;
+            color: var(--primary);
+            border: 1px solid #E5E5EA;
+        }
+
+        .share-app-label {
+            font-size: 10px;
+            font-weight: 500;
+            text-align: center;
+            max-width: 60px;
+            line-height: 1.1;
+        }
+
+        /* Main Reading Timer App Screens */
+        .app-view-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* Home View List */
+        .manual-add-section {
+            background-color: var(--card-dark);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .manual-add-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary-dark);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .app-input {
+            width: 100%;
+            height: 36px;
+            background-color: #1C1C1E;
+            border: 1px solid #3A3A3C;
+            border-radius: 8px;
+            padding: 0 10px;
+            color: white;
+            font-size: 13px;
+        }
+
+        .app-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .app-btn {
+            width: 100%;
+            height: 36px;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.2s;
+        }
+
+        .app-btn:active {
+            opacity: 0.8;
+        }
+
+        .section-header {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary-dark);
+            margin-bottom: 8px;
+            padding-left: 4px;
+        }
+
+        .article-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--text-secondary-dark);
+        }
+
+        .empty-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .empty-state h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-dark);
+        }
+
+        .empty-state p {
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .article-card {
+            background-color: var(--card-dark);
+            border-radius: 12px;
+            padding: 12px 14px;
+            border: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            position: relative;
+            overflow: hidden;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .article-card:active {
+            background-color: #3A3A3D;
+        }
+
+        .card-row-1 {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.3;
+            flex-grow: 1;
+            padding-right: 10px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .card-row-2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-secondary-dark);
+            margin-bottom: 8px;
+        }
+
+        .card-domain {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 150px;
+        }
+
+        .card-timer-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .card-delete-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.7;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .card-delete-btn:hover {
+            opacity: 1;
+            background-color: rgba(255, 59, 48, 0.1);
+        }
+
+        /* Reader View */
+        .reader-view {
+            background-color: #FFFFFF;
+            color: #000000;
+        }
+
+        .reader-web-frame {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            background-color: #fff;
+        }
+
+        .reader-web-content {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .reader-web-content h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 16px 0 10px 0;
+            color: #000;
+        }
+
+        .reader-web-content p {
+            margin-bottom: 14px;
+        }
+
+        /* Floating pill badge */
+        .floating-timer-badge {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.88);
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 50;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            pointer-events: none;
+        }
+
+        .timer-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .timer-dot.active {
+            animation: pulse-green 1s infinite alternate;
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(0.9); opacity: 0.5; box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.7); }
+            100% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 4px 2px rgba(52, 199, 89, 0.3); }
+        }
+
+        /* Debug Panel inside App */
+        .stat-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--card-dark);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.disk {
+            border-left-color: var(--warning);
+        }
+
+        .stat-card.active-state {
+            border-left-color: var(--success);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary-dark);
+        }
+
+        .stat-value {
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+
+        .stat-value.success-state {
+            color: var(--success);
+        }
+
+        .debug-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .debug-btn {
+            height: 34px;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--card-dark);
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: background-color 0.2s;
+        }
+
+        .debug-btn:active {
+            background-color: #3A3A3D;
+        }
+
+        .debug-btn.primary-action {
+            background-color: rgba(0, 122, 255, 0.2);
+            color: var(--primary);
+            border-color: rgba(0, 122, 255, 0.3);
+        }
+
+        .debug-btn.danger-action {
+            background-color: rgba(255, 59, 48, 0.15);
+            color: var(--danger);
+            border-color: rgba(255, 59, 48, 0.2);
+        }
+
+        .debug-btn.warning-action {
+            background-color: rgba(255, 149, 0, 0.15);
+            color: var(--warning);
+            border-color: rgba(255, 149, 0, 0.2);
+        }
+
+        .log-section {
+            display: flex;
+            flex-direction: column;
+            height: 250px;
+        }
+
+        .log-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: #121214;
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .log-item {
+            font-size: 11px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 8px;
+        }
+
+        .log-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .log-event-tag {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .log-event-tag.sync { background-color: var(--primary); }
+        .log-event-tag.started { background-color: var(--success); }
+        .log-event-tag.ended { background-color: #8E8E93; }
+        .log-event-tag.crash { background-color: var(--danger); }
+        .log-event-tag.ext { background-color: var(--warning); }
+
+        .log-timestamp {
+            color: var(--text-secondary-dark);
+            font-size: 9px;
+        }
+
+        .log-metrics {
+            display: flex;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            color: var(--text-secondary-dark);
+            margin-bottom: 4px;
+        }
+
+        .log-metrics span span {
+            color: white;
+            font-weight: 600;
+        }
+
+        .log-explanation {
+            font-size: 10.5px;
+            color: var(--text-secondary-dark);
+            line-height: 1.3;
+        }
+
+        /* Sidebar Control Panel */
+        .sidebar {
+            flex-grow: 1;
+            min-width: 320px;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .panel {
+            background-color: #121214;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: white;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-description {
+            font-size: 12.5px;
+            color: var(--text-secondary-dark);
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .db-inspector-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            max-height: 250px;
+            overflow-y: auto;
+            background-color: #0A0A0C;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .db-inspector-item {
+            padding: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            word-break: break-all;
+        }
+
+        .db-inspector-key {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        .db-inspector-val {
+            color: var(--success);
+        }
+
+        .db-inspector-empty {
+            color: var(--text-secondary-dark);
+            font-style: italic;
+            text-align: center;
+            padding: 10px;
+        }
+
+        /* Home Button bar */
+        .home-indicator-bar {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 5px;
+            background-color: rgba(255,255,255,0.8);
+            border-radius: 3px;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        .home-indicator-bar:active {
+            background-color: white;
+            height: 6px;
+        }
+
+        /* Tooltip notifications */
+        .toast-notif {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 1100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            white-space: nowrap;
+        }
+
+        .toast-notif.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Instruction card */
+        .instruction-step {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+            line-height: 1.4;
+        }
+
+        .step-num {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 10.5px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .badge-interactive {
+            display: inline-block;
+            background-color: var(--primary);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .badge-interactive:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="workspace">
+    
+    <!-- Left Pane: iPhone Simulator -->
+    <div class="phone-container">
+        <div class="phone-screen">
+            <!-- Dynamic Island -->
+            <div class="dynamic-island" id="dynamicIsland">
+                <div class="dynamic-island-content" id="dynamicIslandContent">
+                    <span style="color: var(--success); font-weight:700;">🟢 Tracking Read</span>
+                    <span id="dynamicIslandTimer" style="font-family: var(--font-mono);">00:00</span>
+                </div>
+            </div>
+            
+            <!-- Toast notification container -->
+            <div class="toast-notif" id="toastNotif">Saved to Reading List</div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <span id="statusBarTime">09:41</span>
+                <div class="status-bar-icons">
+                    <span>📶</span>
+                    <span>🔋</span>
+                </div>
+            </div>
+
+            <!-- iOS Springboard (Wallpaper & Icons) -->
+            <div class="springboard" id="springboard">
+                <div class="app-grid">
+                    <div class="app-icon-container" onclick="openApp('safari')">
+                        <div class="app-icon safari">🧭</div>
+                        <div class="app-label">Safari</div>
+                    </div>
+                    <div class="app-icon-container" onclick="openApp('timerApp')">
+                        <div class="app-icon timer-app">⏱️</div>
+                        <div class="app-label">Reading Timer</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- APP 1: Safari Browser -->
+            <div class="app-view safari-view" id="safariApp">
+                <div class="safari-address-bar">
+                    <span style="font-size:12px;">🔒</span>
+                    <div class="safari-address-input">developer.apple.com/swift/concurrency</div>
+                </div>
+                <div class="safari-content">
+                    <h1 class="safari-article-title" id="safariTitle">Swift Concurrency: Actor Isolation and Reentrancy</h1>
+                    <div class="safari-article-meta">Published: July 2026 • 5 min read</div>
+                    <div class="safari-article-body">
+                        <p>Actors in Swift provide a robust mechanism to protect mutable state from race conditions. By ensuring serialized execution of synchronous functions on their isolated context, actors eliminate the class of concurrent state errors that plagued traditional threading models.</p>
+                        <p>However, an essential aspect to master is actor reentrancy. When an actor method executes an <code>await</code>, execution is suspended, allowing other tasks to run on the actor. This reentrancy means state invariants can change between suspension and resumption, requiring careful coding.</p>
+                        <p>To avoid race conditions after suspension, ensure you validate local invariants immediately after resuming from any suspension point.</p>
+                    </div>
+                </div>
+                <div class="safari-toolbar">
+                    <div class="safari-tool-btn">◀</div>
+                    <div class="safari-tool-btn">▶</div>
+                    <div class="safari-tool-btn" onclick="openShareSheet()">📤</div>
+                    <div class="safari-tool-btn">📖</div>
+                </div>
+            </div>
+
+            <!-- APP 2: Reading Timer App - Home View -->
+            <div class="app-view" id="timerAppHome">
+                <div class="navbar">
+                    <button class="navbar-btn" onclick="openApp('debugPanel')">🐞 Debug</button>
+                    <span class="navbar-title">Reading Timer</span>
+                    <button class="navbar-btn destructive" onclick="clearAllArticles()">Clear</button>
+                </div>
+                
+                <div class="app-view-content">
+                    <!-- Manual Add section for debugging on Windows -->
+                    <div class="manual-add-section">
+                        <div class="manual-add-title">Add Article Manually</div>
+                        <div class="input-group">
+                            <input type="text" id="manualTitle" placeholder="Article Title" class="app-input">
+                            <input type="text" id="manualUrl" placeholder="https://example.com" class="app-input">
+                        </div>
+                        <button class="app-btn" onclick="addManualArticle()">➕ Add to List</button>
+                    </div>
+
+                    <div class="section-header">Saved Articles</div>
+                    <div class="article-list" id="articleList">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- APP 3: Reading Timer App - Article Reader -->
+            <div class="app-view reader-view" id="timerAppReader">
+                <div class="navbar">
+                    <button class="navbar-btn" onclick="exitReaderView()">◀ Back</button>
+                    <span class="navbar-title" id="readerNavbarTitle">Article</span>
+                    <button class="navbar-btn" onclick="openApp('debugPanel')">🐞 Debug</button>
+                </div>
+
+                <div class="reader-web-frame" id="readerWebFrame">
+                    <!-- Loaded dynamically -->
+                </div>
+
+                <!-- Floating timer HUD -->
+                <div class="floating-timer-badge">
+                    <div class="timer-dot active" id="hudDot"></div>
+                    <span>Reading Time: <span id="hudTimerValue">0s</span></span>
+                </div>
+            </div>
+
+            <!-- APP 4: Reading Timer App - Developer Debug Panel -->
+            <div class="app-view" id="timerAppDebug">
+                <div class="navbar">
+                    <button class="navbar-btn" onclick="closeDebugPanel()">Done</button>
+                    <span class="navbar-title">Developer Console</span>
+                    <button class="navbar-btn destructive" onclick="clearLogs()">Clear Logs</button>
+                </div>
+                
+                <div class="app-view-content" style="padding-top:10px;">
+                    <div class="section-header">Live Timer Synchronizer</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Active ID:</span>
+                            <span class="stat-value" id="debugActiveId" style="color:var(--text-secondary-dark);">None</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Lifecycle State:</span>
+                            <span class="stat-value success-state" id="debugLifecycle">Active</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">In-Memory Session Elapsed:</span>
+                            <span class="stat-value" id="debugSessionElapsed" style="color:var(--primary);">0.0s</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Baseline Loaded Time:</span>
+                            <span class="stat-value" id="debugBaseline">0.0s</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Current Memory Display:</span>
+                            <span class="stat-value" id="debugMemoryTotal" style="color:var(--primary);">0.0s</span>
+                        </div>
+                        <div class="stat-card disk">
+                            <span class="stat-label">Persisted Disk Value:</span>
+                            <span class="stat-value" id="debugDiskValue" style="color:var(--warning);">0.0s</span>
+                        </div>
+                    </div>
+
+                    <div class="section-header">Simulations</div>
+                    <div class="debug-actions">
+                        <button class="debug-btn primary-action" onclick="forceSync()">Force Sync</button>
+                        <button class="debug-btn danger-action" onclick="simulateCrash()">Simulate Crash</button>
+                        <button class="debug-btn warning-action" onclick="simulateExternalDiskWrite()">Ext. Disk +30s</button>
+                        <button class="debug-btn" id="lifecycleBtn" onclick="toggleAppLifecycle()">Resign Active</button>
+                    </div>
+
+                    <div class="log-section">
+                        <div class="section-header">Synchronization Reasoning Logs</div>
+                        <div class="log-list" id="logList">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IOS Share Sheet Component -->
+            <div class="share-sheet-overlay" id="shareSheetOverlay" onclick="closeShareSheet()">
+                <div class="share-sheet" id="shareSheet" onclick="event.stopPropagation()">
+                    <div class="share-sheet-header">
+                        <div class="share-sheet-article-icon">🔗</div>
+                        <div class="share-sheet-article-info">
+                            <h4 id="shareSheetTitle">Webpage Link</h4>
+                            <p id="shareSheetUrl">https://developer.apple.com/swift/...</p>
+                        </div>
+                    </div>
+                    <div class="share-sheet-apps">
+                        <div class="share-app-btn" onclick="triggerShareExtension()">
+                            <div class="share-app-icon philonet">⏱️</div>
+                            <div class="share-app-label">Reading Timer</div>
+                        </div>
+                        <div class="share-app-btn" style="opacity:0.4;">
+                            <div class="share-app-icon" style="background-color:#E5E5EA; color:#000;">💬</div>
+                            <div class="share-app-label">Messages</div>
+                        </div>
+                        <div class="share-app-btn" style="opacity:0.4;">
+                            <div class="share-app-icon" style="background-color:#E5E5EA; color:#000;">✉️</div>
+                            <div class="share-app-label">Mail</div>
+                        </div>
+                        <div class="share-app-btn" style="opacity:0.4;">
+                            <div class="share-app-icon" style="background-color:#E5E5EA; color:#000;">📝</div>
+                            <div class="share-app-label">Notes</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Home Indicator Bar -->
+            <div class="home-indicator-bar" onclick="clickHomeButton()"></div>
+        </div>
+    </div>
+
+    <!-- Right Pane: Simulator Console Controls -->
+    <div class="sidebar">
+        
+        <!-- Welcome Info -->
+        <div class="panel">
+            <h2 class="panel-title">📱 iOS Interactive Simulator</h2>
+            <p class="panel-description">
+                Because iOS interfaces cannot run natively on Windows, this simulation lets you interactively evaluate the 
+                <strong>Base-Session Merge Algorithm</strong>, the <strong>Share Extension</strong>, and <strong>App Lifecycle transitions</strong>.
+            </p>
+            
+            <div class="section-header" style="margin-bottom:10px;">How to interact</div>
+            
+            <div class="instruction-step">
+                <div class="step-num">1</div>
+                <div>
+                    Open <span class="badge-interactive" onclick="openApp('safari')">🧭 Safari</span>, click the <strong>Share Sheet 📤</strong> icon at the bottom, and tap <strong>Reading Timer ⏱️</strong> to simulate importing an article from the iOS web browser.
+                </div>
+            </div>
+            
+            <div class="instruction-step">
+                <div class="step-num">2</div>
+                <div>
+                    Go to the Home Screen (click the Home line at the very bottom of the iPhone) and open the <strong>⏱️ Reading Timer</strong> App.
+                </div>
+            </div>
+
+            <div class="instruction-step">
+                <div class="step-num">3</div>
+                <div>
+                    Tap the saved article to open the <strong>Article Reader View</strong>. Watch the floating timer HUD tick, and observe how it auto-saves every 5 seconds.
+                </div>
+            </div>
+
+            <div class="instruction-step">
+                <div class="step-num">4</div>
+                <div>
+                    Tap the <strong>🐞 Debug Panel</strong> at the top right to simulate app crashes, external modifications, or focus shifts to see the merge engine explanations live.
+                </div>
+            </div>
+        </div>
+
+        <!-- Database Inspector -->
+        <div class="panel">
+            <h2 class="panel-title">💾 Disk Storage Inspector (UserDefaults)</h2>
+            <p class="panel-description">
+                This inspects the simulated iOS shared storage (saved in your web browser's <code>localStorage</code>) to verify the data is saved correctly.
+            </p>
+            <div class="db-inspector-list" id="dbInspector">
+                <div class="db-inspector-empty">No database data yet</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. SIMULATED PERSISTENCE LAYER ---
+    const DB_KEY = "philonet_reading_timer_articles";
+    
+    function getDiskArticles() {
+        const data = localStorage.getItem(DB_KEY);
+        return data ? JSON.parse(data) : [];
+    }
+    
+    function saveDiskArticles(articles) {
+        localStorage.setItem(DB_KEY, JSON.stringify(articles));
+        updateDatabaseInspector();
+    }
+    
+    function clearStorage() {
+        localStorage.removeItem(DB_KEY);
+        updateDatabaseInspector();
+    }
+    
+    // --- 2. PURE CONFLICT-FREE MERGE ENGINE ---
+    class MergeEngine {
+        static merge(diskValue, baseTime, sessionElapsedTime) {
+            const memoryValue = baseTime + sessionElapsedTime;
+            
+            if (diskValue > baseTime) {
+                // Scenario A: Disk was updated externally (Share extension or parallel run)
+                const finalValue = diskValue + sessionElapsedTime;
+                const explanation = `Disk (${diskValue.toFixed(1)}s) > Base (${baseTime.toFixed(1)}s) [External Update Detected]. Merged active session progress (${sessionElapsedTime.toFixed(1)}s) on top of the new disk baseline. Authoritative: ${finalValue.toFixed(1)}s.`;
+                return { finalValue, newBaseTime: diskValue, explanation };
+            } else {
+                // Scenario B: Normal timer execution path
+                const finalValue = Math.max(memoryValue, diskValue);
+                const explanation = `Disk (${diskValue.toFixed(1)}s) <= Base (${baseTime.toFixed(1)}s) [Memory Authoritative]. Memory advanced to ${memoryValue.toFixed(1)}s. Authoritative: ${finalValue.toFixed(1)}s.`;
+                return { finalValue, newBaseTime: finalValue, explanation };
+            }
+        }
+    }
+
+    // --- 3. SYSTEM LOGGING & REASONING PANEL ---
+    class DebugLogger {
+        static logs = [];
+        
+        static log(event, memoryValue, diskValue, finalValue, explanation) {
+            const entry = {
+                id: Math.random().toString(36).substr(2, 9),
+                timestamp: new Date(),
+                event,
+                memoryValue,
+                diskValue,
+                finalValue,
+                explanation
+            };
+            this.logs.unshift(entry); // Prepend
+            if (this.logs.count > 150) this.logs.pop();
+            
+            renderLogs();
+        }
+        
+        static clear() {
+            this.logs = [];
+            renderLogs();
+        }
+    }
+
+    function renderLogs() {
+        const container = document.getElementById("logList");
+        if (DebugLogger.logs.length === 0) {
+            container.innerHTML = '<div class="db-inspector-empty">Empty log history</div>';
+            return;
+        }
+        
+        container.innerHTML = DebugLogger.logs.map(log => {
+            let eventClass = 'sync';
+            if (log.event === 'Session Started') eventClass = 'started';
+            if (log.event === 'Session Ended') eventClass = 'ended';
+            if (log.event === 'Simulated Crash' || log.event === 'Recovery') eventClass = 'crash';
+            if (log.event === 'Simulated External Disk Write') eventClass = 'ext';
+            
+            const timeStr = log.timestamp.toTimeString().split(' ')[0] + '.' + String(log.timestamp.getMilliseconds()).padStart(3, '0');
+            
+            return `
+                <div class="log-item">
+                    <div class="log-header-row">
+                        <span class="log-event-tag ${eventClass}">${log.event}</span>
+                        <span class="log-timestamp">${timeStr}</span>
+                    </div>
+                    <div class="log-metrics">
+                        <span>Mem: <span>${log.memoryValue.toFixed(1)}s</span></span>
+                        <span>Disk: <span>${log.diskValue.toFixed(1)}s</span></span>
+                        <span style="color:var(--success)">Final: <span>${log.finalValue.toFixed(1)}s</span></span>
+                    </div>
+                    <div class="log-explanation">${log.explanation}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- 4. READING SESSION & LIFECYCLE CONTROLLER ---
+    let activeArticleId = null;
+    let baseTime = 0.0;
+    let sessionElapsedTime = 0.0;
+    let isRunning = false;
+    let timerInterval = null;
+    let isScreenVisible = false;
+    let isAppActive = true;
+    let currentActiveApp = 'springboard';
+    
+    function startSession(articleId, initialDiskTime) {
+        if (activeArticleId !== null) {
+            syncWithPersistence();
+        }
+        
+        activeArticleId = articleId;
+        baseTime = initialDiskTime;
+        sessionElapsedTime = 0.0;
+        isScreenVisible = true;
+        
+        DebugLogger.log(
+            "Session Started",
+            initialDiskTime,
+            initialDiskTime,
+            initialDiskTime,
+            `Initialized reading session for article. Baseline loaded: ${initialDiskTime.toFixed(1)}s.`
+        );
+        
+        updateTimerState();
+    }
+    
+    function endSession() {
+        if (activeArticleId === null) return;
+        
+        DebugLogger.log(
+            "Session Ended",
+            baseTime + sessionElapsedTime,
+            0,
+            baseTime + sessionElapsedTime,
+            "User left reader view. Saving final accumulated duration."
+        );
+        
+        syncWithPersistence();
+        
+        activeArticleId = null;
+        baseTime = 0.0;
+        sessionElapsedTime = 0.0;
+        isScreenVisible = false;
+        
+        updateTimerState();
+    }
+    
+    function setScreenVisibility(visible) {
+        isScreenVisible = visible;
+        
+        DebugLogger.log(
+            "Visibility Changed",
+            baseTime + sessionElapsedTime,
+            0,
+            baseTime + sessionElapsedTime,
+            `Article Reader visibility updated to: ${visible}.`
+        );
+        
+        if (!visible) {
+            syncWithPersistence();
+        }
+        updateTimerState();
+    }
+    
+    function handleAppLifecycleChange(isActive, stateName) {
+        isAppActive = isActive;
+        document.getElementById("debugLifecycle").innerText = stateName;
+        document.getElementById("debugLifecycle").className = 'stat-value ' + (isActive ? 'success-state' : '');
+        
+        DebugLogger.log(
+            "Lifecycle Transition",
+            baseTime + sessionElapsedTime,
+            0,
+            baseTime + sessionElapsedTime,
+            `App focus shifted to: ${stateName}. isAppActive = ${isActive}.`
+        );
+        
+        if (!isActive) {
+            syncWithPersistence();
+        }
+        updateTimerState();
+    }
+    
+    function updateTimerState() {
+        const shouldRun = isScreenVisible && isAppActive && activeArticleId !== null;
+        
+        if (shouldRun && !isRunning) {
+            isRunning = true;
+            document.getElementById("hudDot").classList.add("active");
+            document.getElementById("dynamicIsland").classList.add("expanded");
+            document.getElementById("dynamicIslandContent").style.opacity = 1;
+            
+            timerInterval = setInterval(() => {
+                sessionElapsedTime += 1.0;
+                
+                // Update live counters
+                const total = baseTime + sessionElapsedTime;
+                document.getElementById("hudTimerValue").innerText = formatTime(total);
+                document.getElementById("dynamicIslandTimer").innerText = formatTimeColon(total);
+                
+                if (currentActiveApp === 'debugPanel') {
+                    updateDebugUI();
+                }
+                
+                // Auto-save every 5 seconds
+                if (Math.floor(sessionElapsedTime) % 5 === 0) {
+                    syncWithPersistence();
+                }
+            }, 1000);
+        } else if (!shouldRun && isRunning) {
+            isRunning = false;
+            document.getElementById("hudDot").classList.remove("active");
+            document.getElementById("dynamicIsland").classList.remove("expanded");
+            document.getElementById("dynamicIslandContent").style.opacity = 0;
+            
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+    
+    function syncWithPersistence() {
+        if (activeArticleId === null) return;
+        
+        // Load latest disk state
+        const articles = getDiskArticles();
+        const art = articles.find(a => a.id === activeArticleId);
+        const diskValue = art ? art.readingTime : 0.0;
+        
+        // Run core merge engine rules
+        const result = MergeEngine.merge(diskValue, baseTime, sessionElapsedTime);
+        
+        // Write to persistence
+        if (art) {
+            art.readingTime = result.finalValue;
+            art.lastSynced = new Date().toISOString();
+            saveDiskArticles(articles);
+        }
+        
+        const oldMemory = baseTime + sessionElapsedTime;
+        
+        // Re-align memory parameters
+        baseTime = result.finalValue;
+        sessionElapsedTime = 0.0;
+        
+        DebugLogger.log(
+            "Merge Synchronization",
+            oldMemory,
+            diskValue,
+            result.finalValue,
+            result.explanation
+        );
+        
+        updateDebugUI();
+        updateHUD();
+    }
+    
+    function updateHUD() {
+        const total = baseTime + sessionElapsedTime;
+        document.getElementById("hudTimerValue").innerText = formatTime(total);
+        document.getElementById("dynamicIslandTimer").innerText = formatTimeColon(total);
+    }
+    
+    // --- 5. DEBUG PANEL SIMULATIONS ---
+    
+    function forceSync() {
+        syncWithPersistence();
+        showToast("Synchronized Memory and Disk!");
+    }
+    
+    function simulateCrash() {
+        DebugLogger.log(
+            "Simulated Crash",
+            baseTime + sessionElapsedTime,
+            0,
+            0,
+            "Simulating iOS process termination. In-memory session state is discarded. Relaunching..."
+        );
+        
+        // Halt running timer
+        isRunning = false;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        sessionElapsedTime = 0.0;
+        
+        // Load from disk
+        const articles = getDiskArticles();
+        const art = articles.find(a => a.id === activeArticleId);
+        const diskValue = art ? art.readingTime : 0.0;
+        baseTime = diskValue;
+        
+        DebugLogger.log(
+            "Recovery",
+            0,
+            diskValue,
+            diskValue,
+            `Process relaunched. Restored state from disk baseline value: ${diskValue.toFixed(1)}s.`
+        );
+        
+        updateTimerState();
+        updateDebugUI();
+        updateHUD();
+        showToast("Recovered from Process Crash!");
+    }
+    
+    function simulateExternalDiskWrite() {
+        if (activeArticleId === null) return;
+        
+        const articles = getDiskArticles();
+        const art = articles.find(a => a.id === activeArticleId);
+        if (art) {
+            art.readingTime += 30.0;
+            saveDiskArticles(articles);
+            
+            DebugLogger.log(
+                "Simulated External Disk Write",
+                baseTime + sessionElapsedTime,
+                art.readingTime,
+                baseTime + sessionElapsedTime,
+                `Simulated write to shared UserDefaults database (+30.0s) by another thread. Disk value is now ${art.readingTime.toFixed(1)}s.`
+            );
+        }
+        
+        updateDebugUI();
+        showToast("Directly added +30s to Disk!");
+    }
+    
+    function toggleAppLifecycle() {
+        const btn = document.getElementById("lifecycleBtn");
+        if (isAppActive) {
+            handleAppLifecycleChange(false, "Inactive");
+            btn.innerText = "Become Active";
+            btn.className = "debug-btn primary-action";
+            showToast("App resigned active state");
+        } else {
+            handleAppLifecycleChange(true, "Active");
+            btn.innerText = "Resign Active";
+            btn.className = "debug-btn";
+            showToast("App entered active state");
+        }
+    }
+    
+    function clearLogs() {
+        DebugLogger.clear();
+        showToast("Logs Cleared!");
+    }
+    
+    // --- 6. SIMULATED APPLICATION NAVIGATION & WINDOW LOGIC ---
+    
+    function openApp(appName) {
+        // Handle transitions
+        if (appName === 'safari') {
+            closeAllViews();
+            document.getElementById("safariApp").classList.add("active");
+            currentActiveApp = 'safari';
+        } else if (appName === 'timerApp') {
+            closeAllViews();
+            document.getElementById("timerAppHome").classList.add("active");
+            currentActiveApp = 'timerAppHome';
+            renderArticleList();
+        } else if (appName === 'debugPanel') {
+            document.getElementById("timerAppDebug").classList.add("active");
+            currentActiveApp = 'debugPanel';
+            updateDebugUI();
+        } else if (appName === 'readerView') {
+            // Opened via article tap
+            document.getElementById("timerAppReader").classList.add("active");
+            currentActiveApp = 'timerAppReader';
+        }
+    }
+    
+    function closeDebugPanel() {
+        document.getElementById("timerAppDebug").classList.remove("active");
+        if (activeArticleId !== null) {
+            currentActiveApp = 'timerAppReader';
+        } else {
+            currentActiveApp = 'timerAppHome';
+            renderArticleList();
+        }
+    }
+    
+    function clickHomeButton() {
+        // Exit any active view
+        endSession();
+        closeAllViews();
+        currentActiveApp = 'springboard';
+    }
+    
+    function closeAllViews() {
+        document.getElementById("safariApp").classList.remove("active");
+        document.getElementById("timerAppHome").classList.remove("active");
+        document.getElementById("timerAppReader").classList.remove("active");
+        document.getElementById("timerAppDebug").classList.remove("active");
+    }
+    
+    // --- 7. ARTICLE OPERATIONS ---
+    
+    function openShareSheet() {
+        const title = document.getElementById("safariTitle").innerText;
+        document.getElementById("shareSheetTitle").innerText = title;
+        document.getElementById("shareSheetOverlay").style.display = "flex";
+        setTimeout(() => {
+            document.getElementById("shareSheet").style.transform = "translateY(0)";
+        }, 10);
+    }
+    
+    function closeShareSheet() {
+        document.getElementById("shareSheet").style.transform = "translateY(100%)";
+        setTimeout(() => {
+            document.getElementById("shareSheetOverlay").style.display = "none";
+        }, 300);
+    }
+    
+    function triggerShareExtension() {
+        const title = document.getElementById("safariTitle").innerText;
+        const url = "https://developer.apple.com/swift/concurrency";
+        
+        const articles = getDiskArticles();
+        
+        // Prevent duplicate inserts
+        if (!articles.some(a => a.url === url)) {
+            const newArt = {
+                id: Math.random().toString(36).substr(2, 9),
+                title: title,
+                url: url,
+                dateAdded: new Date().toISOString(),
+                readingTime: 0.0,
+                lastSynced: new Date().toISOString()
+            };
+            articles.push(newArt);
+            saveDiskArticles(articles);
+        }
+        
+        closeShareSheet();
+        showToast("Shared URL Saved to Reading List!");
+    }
+    
+    function addManualArticle() {
+        const titleInput = document.getElementById("manualTitle");
+        const urlInput = document.getElementById("manualUrl");
+        const title = titleInput.value.trim();
+        const url = urlInput.value.trim();
+        
+        if (!title || !url) {
+            showToast("Please enter a title and URL.");
+            return;
+        }
+        
+        const articles = getDiskArticles();
+        if (articles.some(a => a.url === url)) {
+            showToast("Article with this URL already exists.");
+            return;
+        }
+        
+        const newArt = {
+            id: Math.random().toString(36).substr(2, 9),
+            title: title,
+            url: url,
+            dateAdded: new Date().toISOString(),
+            readingTime: 0.0,
+            lastSynced: new Date().toISOString()
+        };
+        articles.push(newArt);
+        saveDiskArticles(articles);
+        
+        titleInput.value = "";
+        urlInput.value = "";
+        
+        renderArticleList();
+        showToast("Manual Article Saved!");
+    }
+    
+    function deleteArticle(id) {
+        event.stopPropagation();
+        let articles = getDiskArticles();
+        articles = articles.filter(a => a.id !== id);
+        saveDiskArticles(articles);
+        renderArticleList();
+        showToast("Article Deleted.");
+    }
+    
+    function clearAllArticles() {
+        clearStorage();
+        renderArticleList();
+        showToast("All Articles Cleared!");
+    }
+    
+    function renderArticleList() {
+        const container = document.getElementById("articleList");
+        const articles = getDiskArticles();
+        
+        if (articles.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <span class="empty-icon">📖</span>
+                    <h3>Your list is empty</h3>
+                    <p>Go to Safari, share the webpage, or enter a URL manually above.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = articles.map(art => {
+            const domain = new URL(art.url).hostname;
+            const dateStr = new Date(art.dateAdded).toLocaleDateString();
+            const formattedTime = formatTime(art.readingTime);
+            
+            return `
+                <div class="article-card" onclick="enterReaderView('${art.id}')">
+                    <div class="card-row-1">
+                        <div class="card-title">${art.title}</div>
+                    </div>
+                    <div class="card-row-2">
+                        <span class="card-domain">${domain}</span>
+                        <span>Added: ${dateStr}</span>
+                    </div>
+                    <div class="card-timer-row">
+                        <span>⏱️</span>
+                        <span>Time read: ${formattedTime}</span>
+                    </div>
+                    <button class="card-delete-btn" onclick="deleteArticle('${art.id}')">🗑️ Delete</button>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function enterReaderView(id) {
+        const articles = getDiskArticles();
+        const art = articles.find(a => a.id === id);
+        if (!art) return;
+        
+        document.getElementById("readerNavbarTitle").innerText = art.title;
+        
+        // Mock web load
+        const frame = document.getElementById("readerWebFrame");
+        frame.innerHTML = `
+            <div class="reader-web-content">
+                <h1 style="font-size: 22px; margin-bottom:12px; font-weight:700;">${art.title}</h1>
+                <p style="font-size: 11px; color:#8e8e93; margin-bottom:16px;">Source: <a href="${art.url}" target="_blank" style="color:var(--primary);">${art.url}</a></p>
+                <h2>1. Core Concepts</h2>
+                <p>Welcome to this simulated article. When viewing this screen, the application begins active reading tracking. The floating badge at the bottom will increment every second.</p>
+                <p>If you leave this screen or navigate away, the timer automatically stops, triggers a merge operation, and saves the final accumulated value to disk storage.</p>
+                <h2>2. Persistence & Auto-Saves</h2>
+                <p>To reduce risk of losing reading metrics during unexpected shutdowns, the app triggers an auto-save every 5 seconds. This writes the accumulated in-memory values to disk.</p>
+                <p>Feel free to open the Debug Panel via the ladybug icon on the top right to inspect the real-time synchronization state!</p>
+            </div>
+        `;
+        
+        openApp('readerView');
+        startSession(art.id, art.readingTime);
+    }
+    
+    function exitReaderView() {
+        endSession();
+        openApp('timerApp');
+    }
+    
+    // --- 8. UTILITIES ---
+    
+    function formatTime(seconds) {
+        const s = Math.floor(seconds);
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        
+        if (hrs > 0) {
+            return `${hrs}h ${mins}m ${secs}s`;
+        } else if (mins > 0) {
+            return `${mins}m ${secs}s`;
+        } else {
+            return `${secs}s`;
+        }
+    }
+    
+    function formatTimeColon(seconds) {
+        const s = Math.floor(seconds);
+        const mins = String(Math.floor(s / 60)).padStart(2, '0');
+        const secs = String(s % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+    }
+    
+    function updateDebugUI() {
+        if (activeArticleId === null) {
+            document.getElementById("debugActiveId").innerText = "None";
+            document.getElementById("debugSessionElapsed").innerText = "0.0s";
+            document.getElementById("debugBaseline").innerText = "0.0s";
+            document.getElementById("debugMemoryTotal").innerText = "0.0s";
+            document.getElementById("debugDiskValue").innerText = "0.0s";
+            return;
+        }
+        
+        const articles = getDiskArticles();
+        const art = articles.find(a => a.id === activeArticleId);
+        const diskValue = art ? art.readingTime : 0.0;
+        
+        document.getElementById("debugActiveId").innerText = activeArticleId.prefix(8);
+        document.getElementById("debugSessionElapsed").innerText = sessionElapsedTime.toFixed(1) + "s";
+        document.getElementById("debugBaseline").innerText = baseTime.toFixed(1) + "s";
+        document.getElementById("debugMemoryTotal").innerText = (baseTime + sessionElapsedTime).toFixed(1) + "s";
+        document.getElementById("debugDiskValue").innerText = diskValue.toFixed(1) + "s";
+    }
+    
+    String.prototype.prefix = function(len) {
+        return this.substring(0, len);
+    };
+    
+    function updateDatabaseInspector() {
+        const container = document.getElementById("dbInspector");
+        const articles = getDiskArticles();
+        
+        if (articles.length === 0) {
+            container.innerHTML = '<div class="db-inspector-empty">No database data yet</div>';
+            return;
+        }
+        
+        container.innerHTML = articles.map(art => {
+            return `
+                <div class="db-inspector-item">
+                    <span class="db-inspector-key">"${art.title.substring(0, 15)}..."</span>:<br>
+                    &nbsp;&nbsp;readingTime: <span class="db-inspector-val">${art.readingTime.toFixed(1)}s</span>,<br>
+                    &nbsp;&nbsp;url: "${art.url}"
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function showToast(msg) {
+        const toast = document.getElementById("toastNotif");
+        toast.innerText = msg;
+        toast.classList.add("show");
+        setTimeout(() => {
+            toast.classList.remove("show");
+        }, 2200);
+    }
+    
+    // Dynamic system clock
+    setInterval(() => {
+        const now = new Date();
+        const hrs = String(now.getHours()).padStart(2, '0');
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById("statusBarTime").innerText = `${hrs}:${mins}`;
+    }, 1000);
+    
+    // Initialize
+    updateDatabaseInspector();
+    renderLogs();
+</script>
+
+</body>
+</html>
